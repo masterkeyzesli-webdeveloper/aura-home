@@ -1,0 +1,62 @@
+name: Bootstrap source
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Unpack source files
+        run: |
+          base64 --decode _bootstrap.b64 > /tmp/src.tar.xz
+          tar -xJf /tmp/src.tar.xz -C .
+          rm -f _bootstrap.b64 .github/bootstrap.yml.pending .github/workflows/bootstrap.yml
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Regenerate Gradle wrapper
+        run: |
+          gradle wrapper --gradle-version 8.7 --no-daemon
+          chmod +x ./gradlew
+
+      - name: Commit source to main
+        run: |
+          git config user.name "Aura Home Bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add Aura Home launcher source"
+          git push origin HEAD:main
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
+      - name: Install Android 14 platform and build tools
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AuraHome-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
