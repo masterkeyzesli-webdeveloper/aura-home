@@ -1,0 +1,468 @@
+package com.esli.aurahome.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.esli.aurahome.data.BackdropMode
+import com.esli.aurahome.data.TempUnit
+import com.esli.aurahome.data.ThemeMode
+
+/**
+ * A glass sheet with every optional permission in one place, plus theme, backdrop and unit choices.
+ * Each row shows its real status; buttons open the proper Android settings screen.
+ */
+@Composable
+fun SetupSheet(
+    darkTheme: Boolean,
+    isDefaultHome: Boolean,
+    notificationsEnabled: Boolean,
+    hasLocationPermission: Boolean,
+    canWriteSettings: Boolean,
+    backdropMode: BackdropMode,
+    blurAvailable: Boolean,
+    themeMode: ThemeMode,
+    tempUnit: TempUnit,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onBackdropModeChange: (BackdropMode) -> Unit,
+    onTempUnitChange: (TempUnit) -> Unit,
+    onOpenHomeSettings: () -> Unit,
+    onOpenNotificationAccess: () -> Unit,
+    onAllowWeather: () -> Unit,
+    onOpenWriteSettings: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val sheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+    val sheetBg = if (darkTheme) Color(0xFF1B1B1F).copy(alpha = 0.97f) else Color(0xFFF2F2F7).copy(alpha = 0.985f)
+    val sheetBorder = if (darkTheme) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)
+    val text = if (darkTheme) Color.White else Color(0xFF1B1B1F)
+    val muted = text.copy(alpha = 0.62f)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .fillMaxHeight(0.92f)
+            .clip(sheetShape)
+            .background(sheetBg, sheetShape)
+            .border(0.8.dp, sheetBorder, sheetShape)
+            .navigationBarsPadding()
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(top = 10.dp)
+                .align(Alignment.CenterHorizontally)
+                .width(40.dp)
+                .height(5.dp)
+                .clip(RoundedCornerShape(50))
+                .background(text.copy(alpha = 0.22f))
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 22.dp, end = 16.dp, top = 10.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Aura Setup",
+                color = text,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = "Done",
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(AuraBlue)
+                    .clickable(role = Role.Button, onClick = onClose)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp)
+        ) {
+            Text(
+                text = "Make Aura feel like home. Only the Home app step is required; everything else makes Aura more useful.",
+                color = muted,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
+            )
+
+            Spacer(Modifier.height(10.dp))
+            SectionLabel("Setup", text)
+            SetupCard(darkTheme) {
+                SetupRow(
+                    title = "Default Home app",
+                    subtitle = if (isDefaultHome) {
+                        "Aura is your Home app. Press Home from any app to return here."
+                    } else {
+                        "Set Aura as Home so it opens when you press the Home button."
+                    },
+                    ok = isDefaultHome,
+                    actionLabel = if (isDefaultHome) "Open" else "Choose",
+                    onAction = onOpenHomeSettings,
+                    darkTheme = darkTheme
+                )
+                SetupDivider(darkTheme)
+                SetupRow(
+                    title = "Notification badges",
+                    subtitle = if (notificationsEnabled) {
+                        "On. Active notifications are counted per app."
+                    } else {
+                        "Off. Allow Notification access so app icons can show unread badges."
+                    },
+                    ok = notificationsEnabled,
+                    actionLabel = if (notificationsEnabled) "Open" else "Allow",
+                    onAction = onOpenNotificationAccess,
+                    darkTheme = darkTheme
+                )
+                SetupDivider(darkTheme)
+                SetupRow(
+                    title = "Weather widget",
+                    subtitle = if (hasLocationPermission) {
+                        "On. Location is allowed. Live conditions come from Open-Meteo."
+                    } else {
+                        "Off. Allow Location so the clock widget can show local weather."
+                    },
+                    ok = hasLocationPermission,
+                    actionLabel = if (hasLocationPermission) "Refresh" else "Allow",
+                    onAction = onAllowWeather,
+                    darkTheme = darkTheme
+                )
+                SetupDivider(darkTheme)
+                SetupRow(
+                    title = "Display controls",
+                    subtitle = if (canWriteSettings) {
+                        "On. Brightness and auto-rotate work in Control Center."
+                    } else {
+                        "Off. Allow Modify system settings for brightness and auto-rotate."
+                    },
+                    ok = canWriteSettings,
+                    actionLabel = if (canWriteSettings) null else "Allow",
+                    onAction = if (canWriteSettings) null else onOpenWriteSettings,
+                    darkTheme = darkTheme
+                )
+            }
+
+            Spacer(Modifier.height(18.dp))
+            SectionLabel("Appearance", text)
+            SetupCard(darkTheme) {
+                SegmentedSetting(
+                    title = "Theme",
+                    subtitle = when (themeMode) {
+                        ThemeMode.AUTO -> "Follows your phone's dark or light mode automatically."
+                        ThemeMode.LIGHT -> "Always use the light glass look."
+                        ThemeMode.DARK -> "Always use the dark glass look."
+                    },
+                    options = listOf(
+                        ThemeMode.AUTO to "Auto",
+                        ThemeMode.LIGHT to "Light",
+                        ThemeMode.DARK to "Dark"
+                    ),
+                    selected = themeMode,
+                    darkTheme = darkTheme,
+                    onSelect = onThemeModeChange
+                )
+                SetupDivider(darkTheme)
+                SegmentedSetting(
+                    title = "Backdrop",
+                    subtitle = when {
+                        backdropMode == BackdropMode.AURA ->
+                            "Original soft gradient backdrop. Always works, even when system blur is off."
+
+                        blurAvailable ->
+                            "Your system wallpaper with live window blur."
+
+                        else ->
+                            "Tinted system wallpaper. Blur is off (battery saver or phone does not support it). Choose Aura for a soft gradient."
+                    },
+                    options = listOf(
+                        BackdropMode.SYSTEM to "System",
+                        BackdropMode.AURA to "Aura"
+                    ),
+                    selected = backdropMode,
+                    darkTheme = darkTheme,
+                    onSelect = onBackdropModeChange
+                )
+                SetupDivider(darkTheme)
+                SegmentedSetting(
+                    title = "Temperature",
+                    subtitle = "Used by the weather widget. Weather data by Open-Meteo.com.",
+                    options = listOf(
+                        TempUnit.CELSIUS to "°C",
+                        TempUnit.FAHRENHEIT to "°F"
+                    ),
+                    selected = tempUnit,
+                    darkTheme = darkTheme,
+                    onSelect = onTempUnitChange
+                )
+            }
+
+            Spacer(Modifier.height(18.dp))
+            SectionLabel("Tips", text)
+            SetupCard(darkTheme) {
+                TipLine("Swipe down from the top edge of the Home screen to open Control Center.", darkTheme)
+                SetupDivider(darkTheme)
+                TipLine("Swipe left or right for more apps. App Library is the last page.", darkTheme)
+                SetupDivider(darkTheme)
+                TipLine("Tap Search to find apps by part of a name, initials, or a few letters in order.", darkTheme)
+                SetupDivider(darkTheme)
+                TipLine("Wi-Fi and Bluetooth open Android's own panels. Brightness, auto-rotate and the flashlight work directly.", darkTheme)
+                SetupDivider(darkTheme)
+                TipLine("Notification badges need Notification access. Weather needs Location and internet.", darkTheme)
+                SetupDivider(darkTheme)
+                TipLine("If Home is not set yet, tap Choose, pick Aura Home, then press Home.", darkTheme)
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = "Aura Home 1.0  •  Interface and icons drawn for Aura.\nWeather data by Open-Meteo.com (CC BY 4.0).",
+                color = text.copy(alpha = 0.45f),
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                modifier = Modifier.padding(horizontal = 6.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String, color: Color) {
+    Text(
+        text = text.uppercase(),
+        color = color.copy(alpha = 0.48f),
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.8.sp,
+        modifier = Modifier.padding(start = 8.dp, bottom = 6.dp)
+    )
+}
+
+@Composable
+private fun SetupCard(
+    darkTheme: Boolean,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val shape = RoundedCornerShape(22.dp)
+    val bg = if (darkTheme) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.74f)
+    val border = if (darkTheme) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(bg, shape)
+            .border(0.8.dp, border, shape),
+        content = content
+    )
+}
+
+@Composable
+private fun SetupDivider(darkTheme: Boolean) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .height(1.dp)
+            .background(if (darkTheme) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f))
+    )
+}
+
+@Composable
+private fun SetupRow(
+    title: String,
+    subtitle: String,
+    ok: Boolean,
+    actionLabel: String?,
+    onAction: (() -> Unit)?,
+    darkTheme: Boolean
+) {
+    val text = if (darkTheme) Color.White else Color(0xFF1B1B1F)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(if (ok) AuraGreen else AuraOrange)
+                )
+                Spacer(Modifier.width(7.dp))
+                Text(
+                    text = title,
+                    color = text,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = subtitle,
+                color = text.copy(alpha = 0.62f),
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(start = 14.dp)
+            )
+        }
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.width(10.dp))
+            ActionChip(label = actionLabel, primary = !ok, darkTheme = darkTheme, onClick = onAction)
+        }
+    }
+}
+
+@Composable
+private fun ActionChip(
+    label: String,
+    primary: Boolean,
+    darkTheme: Boolean,
+    onClick: () -> Unit
+) {
+    val text = if (darkTheme) Color.White else Color(0xFF1B1B1F)
+    val shape = RoundedCornerShape(50)
+    val bg = if (primary) AuraBlue else text.copy(alpha = 0.09f)
+    Text(
+        text = label,
+        color = if (primary) Color.White else text,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(shape)
+            .background(bg, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+    )
+}
+
+@Composable
+private fun <T> SegmentedSetting(
+    title: String,
+    subtitle: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    darkTheme: Boolean,
+    onSelect: (T) -> Unit
+) {
+    val text = if (darkTheme) Color.White else Color(0xFF1B1B1F)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = title,
+                color = text,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(8.dp))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (darkTheme) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.07f))
+                    .padding(3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                for ((value, label) in options) {
+                    val isSelected = value == selected
+                    Text(
+                        text = label,
+                        color = if (isSelected) Color.White else text.copy(alpha = 0.76f),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (isSelected) AuraBlue else Color.Transparent)
+                            .clickable(role = Role.RadioButton) { onSelect(value) }
+                            .padding(horizontal = 11.dp, vertical = 8.dp)
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(5.dp))
+        Text(
+            text = subtitle,
+            color = text.copy(alpha = 0.60f),
+            fontSize = 13.sp,
+            lineHeight = 18.sp
+        )
+    }
+}
+
+@Composable
+private fun TipLine(text: String, darkTheme: Boolean) {
+    val color = if (darkTheme) Color.White else Color(0xFF1B1B1F)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 9.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(top = 2.dp)
+                .size(17.dp)
+                .clip(CircleShape)
+                .background(AuraGreen.copy(alpha = 0.22f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Glyph(
+                kind = GlyphKind.CHECK,
+                color = AuraGreen,
+                modifier = Modifier.size(10.dp),
+                strokeWidth = 3.2f
+            )
+        }
+        Spacer(Modifier.width(9.dp))
+        Text(
+            text = text,
+            color = color.copy(alpha = 0.80f),
+            fontSize = 13.5.sp,
+            lineHeight = 19.sp,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}

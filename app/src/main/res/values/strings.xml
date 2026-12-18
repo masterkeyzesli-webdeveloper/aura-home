@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Aura Home</string>
+    <string name="badge_service_label">Aura notification badges</string>
+</resources>
