@@ -16,7 +16,8 @@ jobs:
         run: |
           cat _bootstrap.b64 _bootstrap.b64.2 _bootstrap.b64.3 _bootstrap.b64.4 _bootstrap.b64.5 _bootstrap.b64.6 | base64 --decode > /tmp/src.tar.xz
           tar -xJf /tmp/src.tar.xz -C .
-          rm -f _bootstrap.b64 _bootstrap.b64.2 _bootstrap.b64.3 _bootstrap.b64.4 _bootstrap.b64.5 _bootstrap.b64.6 .github/workflows/bootstrap.yml
+          rm -f _bootstrap.b64 _bootstrap.b64.2 _bootstrap.b64.3 _bootstrap.b64.4 _bootstrap.b64.5 _bootstrap.b64.6
+          rm -rf .github/workflows
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
