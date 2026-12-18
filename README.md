@@ -6,13 +6,14 @@ A real Android home screen launcher for Esli's Samsung Galaxy A15 (Android 14, O
 - Version: `1.0.0`
 - minSdk 26, targetSdk 34
 - Repository: <https://github.com/masterkeyzesli-webdeveloper/aura-home>
-- **Download APK:** [AuraHome-v1.0.0-debug.apk](https://github.com/masterkeyzesli-webdeveloper/aura-home/releases/latest/download/AuraHome-v1.0.0-debug.apk) (8.6 MB, debug-signed, installable)
+- **Download APK:** [app-debug.apk](https://github.com/masterkeyzesli-webdeveloper/aura-home/releases/latest/download/app-debug.apk) (8.6 MB, debug-signed, installable)
 - All downloads: [Releases](https://github.com/masterkeyzesli-webdeveloper/aura-home/releases) and [Actions artifacts](https://github.com/masterkeyzesli-webdeveloper/aura-home/actions/workflows/android.yml)
-- APK SHA-256: `1e2442a2ca17b88ea8e7fe70cfd4bc5f4853c2c49949d19727c7dbeed334f7f9`
+- Release APK: built by GitHub Actions and attached to the v1.0.0 release (debug-signed, 8.6 MB)
+- Local prebuilt APK (in `apk/`): SHA-256 `1e2442a2ca17b88ea8e7fe70cfd4bc5f4853c2c49949d19727c7dbeed334f7f9`
 
 ## Install on the Galaxy A15
 
-1. On the phone, open the [direct APK download link](https://github.com/masterkeyzesli-webdeveloper/aura-home/releases/latest/download/AuraHome-v1.0.0-debug.apk), or open the [latest release](https://github.com/masterkeyzesli-webdeveloper/aura-home/releases/latest) and tap the APK file under **Assets**. You can also go to **Actions → Build Android APK → latest run → Artifacts** and download `AuraHome-debug-apk` (unzip it first).
+1. On the phone, open the [direct APK download link](https://github.com/masterkeyzesli-webdeveloper/aura-home/releases/latest/download/app-debug.apk), or open the [latest release](https://github.com/masterkeyzesli-webdeveloper/aura-home/releases/latest) and tap the APK file under **Assets**. You can also go to **Actions → Build Android APK → latest run → Artifacts** and download `AuraHome-debug-apk` (unzip it first).
 2. Copy the APK to the phone, or download it directly on the phone. Open it in **My Files** or **Chrome**.
 3. If Android asks, allow **Install unknown apps** for the app you are using to open the APK, then tap **Install**.
 4. Open **Aura Home** from the app list. It opens once as a normal app so you can finish setup.
