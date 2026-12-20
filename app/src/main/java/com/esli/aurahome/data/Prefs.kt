@@ -19,6 +19,18 @@ class Prefs(context: Context) {
         get() = enumValue(sp.getString("temp_unit", TempUnit.CELSIUS.name), TempUnit.CELSIUS)
         set(value) = sp.edit().putString("temp_unit", value.name).apply()
 
+    var clockMode: ClockMode
+        get() = enumValue(sp.getString("clock_mode", ClockMode.SYSTEM.name), ClockMode.SYSTEM)
+        set(value) = sp.edit().putString("clock_mode", value.name).apply()
+
+    var showWidget: Boolean
+        get() = sp.getBoolean("show_widget", true)
+        set(value) = sp.edit().putBoolean("show_widget", value).apply()
+
+    var showBadges: Boolean
+        get() = sp.getBoolean("show_badges", true)
+        set(value) = sp.edit().putBoolean("show_badges", value).apply()
+
     var onboarded: Boolean
         get() = sp.getBoolean("onboarded", false)
         set(value) = sp.edit().putBoolean("onboarded", value).apply()

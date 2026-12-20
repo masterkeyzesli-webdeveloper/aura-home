@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.esli.aurahome.data.BackdropMode
+import com.esli.aurahome.data.ClockMode
 import com.esli.aurahome.data.DockSlot
 import com.esli.aurahome.data.LauncherApp
 import com.esli.aurahome.data.Prefs
@@ -72,7 +73,8 @@ import com.esli.aurahome.ui.ControlCenterOverlay
 import com.esli.aurahome.ui.HomeScreen
 import com.esli.aurahome.ui.IosStatusBar
 import com.esli.aurahome.ui.SearchOverlay
-import com.esli.aurahome.ui.SetupSheet
+import com.esli.aurahome.ui.SettingsSheet
+import com.esli.aurahome.ui.force24Hour
 import com.esli.aurahome.weather.hasLocationPermission
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -91,6 +93,10 @@ fun AuraRoot(activity: Activity) {
     var themeMode by remember { mutableStateOf(prefs.themeMode) }
     var backdropMode by remember { mutableStateOf(prefs.backdropMode) }
     var tempUnit by remember { mutableStateOf(prefs.tempUnit) }
+    var clockMode by remember { mutableStateOf(prefs.clockMode) }
+    var showWidget by remember { mutableStateOf(prefs.showWidget) }
+    var showBadges by remember { mutableStateOf(prefs.showBadges) }
+    val force24Hour = clockMode.force24Hour()
     val darkTheme = when (themeMode) {
         ThemeMode.AUTO -> systemDark
         ThemeMode.LIGHT -> false
@@ -276,15 +282,18 @@ fun AuraRoot(activity: Activity) {
                 catalog = catalog,
                 pages = pages,
                 pagerState = pagerState,
-                badges = badges,
+                badges = if (showBadges) badges else emptyMap(),
                 darkTheme = darkTheme,
                 weather = weather,
                 tempUnit = tempUnit,
+                clockMode = clockMode,
+                showWidget = showWidget,
                 topInset = topInset,
                 onLaunch = launchApp,
                 onDockClick = onDockClick,
                 onOpenSearch = { searchOpen = true },
                 onOpenControlCenter = { controlOpen = true },
+                onOpenSettings = { setupOpen = true },
                 onWeatherClick = requestLocation
             )
         }
@@ -327,7 +336,7 @@ fun AuraRoot(activity: Activity) {
                 topInset = topInset,
                 refreshKey = resumeTick,
                 torchState = torchState,
-                onOpenSetup = {
+                onOpenSettings = {
                     controlOpen = false
                     setupOpen = true
                 },
@@ -391,7 +400,7 @@ fun AuraRoot(activity: Activity) {
             ) + fadeOut(tween(160)),
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            SetupSheet(
+            SettingsSheet(
                 darkTheme = darkTheme,
                 isDefaultHome = isDefaultHome,
                 notificationsEnabled = notificationsEnabled,
@@ -401,6 +410,9 @@ fun AuraRoot(activity: Activity) {
                 blurAvailable = blurEnabled,
                 themeMode = themeMode,
                 tempUnit = tempUnit,
+                clockMode = clockMode,
+                showWidget = showWidget,
+                showBadges = showBadges,
                 onThemeModeChange = {
                     themeMode = it
                     prefs.themeMode = it
@@ -412,6 +424,18 @@ fun AuraRoot(activity: Activity) {
                 onTempUnitChange = {
                     tempUnit = it
                     prefs.tempUnit = it
+                },
+                onClockModeChange = {
+                    clockMode = it
+                    prefs.clockMode = it
+                },
+                onShowWidgetChange = {
+                    showWidget = it
+                    prefs.showWidget = it
+                },
+                onShowBadgesChange = {
+                    showBadges = it
+                    prefs.showBadges = it
                 },
                 onOpenHomeSettings = {
                     if (!LauncherActions.openHomeSettings(activity)) {
@@ -436,7 +460,8 @@ fun AuraRoot(activity: Activity) {
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .zIndex(50f)
-                .padding(top = topInset - 28.dp, start = 26.dp, end = 22.dp)
+                .padding(top = topInset - 28.dp, start = 26.dp, end = 22.dp),
+            force24Hour = force24Hour
         )
     }
 }

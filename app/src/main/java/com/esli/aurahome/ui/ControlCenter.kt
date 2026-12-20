@@ -59,7 +59,7 @@ fun ControlCenterOverlay(
     topInset: Dp,
     refreshKey: Int,
     torchState: TorchState,
-    onOpenSetup: () -> Unit,
+    onOpenSettings: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -244,12 +244,12 @@ fun ControlCenterOverlay(
         ) {
             CcTile(
                 icon = GlyphKind.SLIDERS,
-                title = "Aura Setup",
+                title = "Settings",
                 subtitle = "Home, badges, style",
                 active = false,
                 darkTheme = darkTheme,
                 modifier = Modifier.weight(1f)
-            ) { onOpenSetup() }
+            ) { onOpenSettings() }
 
             CcTile(
                 icon = GlyphKind.GRID,

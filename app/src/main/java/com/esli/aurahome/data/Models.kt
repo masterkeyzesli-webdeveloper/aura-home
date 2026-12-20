@@ -55,6 +55,8 @@ enum class BackdropMode { SYSTEM, AURA }
 
 enum class TempUnit { CELSIUS, FAHRENHEIT }
 
+enum class ClockMode { SYSTEM, H12, H24 }
+
 enum class AppCategory(val title: String) {
     COMMUNICATION("Communication"),
     SOCIAL("Social"),

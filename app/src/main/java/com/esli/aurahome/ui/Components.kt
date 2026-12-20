@@ -200,7 +200,7 @@ fun AuraBackdrop(
 private data class BatteryInfo(val level: Int, val charging: Boolean)
 
 @Composable
-fun IosStatusBar(modifier: Modifier = Modifier) {
+fun IosStatusBar(modifier: Modifier = Modifier, force24Hour: Boolean? = null) {
     val context = LocalContext.current
     val now by rememberNow()
     val battery = rememberBatteryInfo()
@@ -212,7 +212,7 @@ fun IosStatusBar(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
-            text = formatTime(now, context),
+            text = formatTime(now, context, force24Hour = force24Hour),
             style = TextStyle(
                 color = Color.White,
                 fontSize = 16.sp,

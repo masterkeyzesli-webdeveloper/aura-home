@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.esli.aurahome.data.ClockMode
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -97,6 +98,12 @@ fun formatTime(date: Date, context: Context, force24Hour: Boolean? = null): Stri
     val is24Hour = force24Hour ?: DateFormat.is24HourFormat(context)
     val pattern = if (is24Hour) "H:mm" else "h:mm"
     return SimpleDateFormat(pattern, Locale.getDefault()).format(date)
+}
+
+fun ClockMode.force24Hour(): Boolean? = when (this) {
+    ClockMode.SYSTEM -> null
+    ClockMode.H12 -> false
+    ClockMode.H24 -> true
 }
 
 fun formatDate(date: Date): String =

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.esli.aurahome.data.AppCatalog
+import com.esli.aurahome.data.ClockMode
 import com.esli.aurahome.data.DockApp
 import com.esli.aurahome.data.DockSlot
 import com.esli.aurahome.data.LauncherApp
@@ -75,11 +76,14 @@ fun HomeScreen(
     darkTheme: Boolean,
     weather: WeatherUiState,
     tempUnit: TempUnit,
+    clockMode: ClockMode,
+    showWidget: Boolean,
     topInset: Dp,
     onLaunch: (LauncherApp, Rect?) -> Unit,
     onDockClick: (DockSlot) -> Unit,
     onOpenSearch: () -> Unit,
     onOpenControlCenter: () -> Unit,
+    onOpenSettings: () -> Unit,
     onWeatherClick: () -> Unit
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -117,12 +121,13 @@ fun HomeScreen(
                     when {
                         page < pages.size -> HomePage(
                             apps = pages[page],
-                            showWidget = page == 0,
+                            showWidget = page == 0 && showWidget,
                             topInset = topInset,
                             badges = badges,
                             darkTheme = darkTheme,
                             weather = weather,
                             tempUnit = tempUnit,
+                            clockMode = clockMode,
                             onLaunch = onLaunch,
                             onWeatherClick = onWeatherClick
                         )
@@ -131,7 +136,8 @@ fun HomeScreen(
                             apps = catalog.allApps,
                             badges = badges,
                             topInset = topInset,
-                            onLaunch = onLaunch
+                            onLaunch = onLaunch,
+                            onOpenSettings = onOpenSettings
                         )
                     }
                 }
@@ -202,10 +208,11 @@ private fun HomePage(
     darkTheme: Boolean,
     weather: WeatherUiState,
     tempUnit: TempUnit,
+    clockMode: ClockMode,
     onLaunch: (LauncherApp, Rect?) -> Unit,
     onWeatherClick: () -> Unit
 ) {
-    val rows = if (showWidget) 4 else 5
+    val rows = remember(apps.size, showWidget) { if (showWidget || apps.size <= 16) 4 else 5 }
     val pageRows = remember(apps, rows) {
         val chunks = apps.chunked(4)
         List(rows) { index -> chunks.getOrNull(index).orEmpty() }
@@ -222,6 +229,7 @@ private fun HomePage(
                 weather = weather,
                 darkTheme = darkTheme,
                 tempUnit = tempUnit,
+                clockMode = clockMode,
                 onWeatherClick = onWeatherClick,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -284,6 +292,7 @@ fun ClockWeatherWidget(
     weather: WeatherUiState,
     darkTheme: Boolean,
     tempUnit: TempUnit,
+    clockMode: ClockMode,
     onWeatherClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -328,7 +337,7 @@ fun ClockWeatherWidget(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = formatTime(now, context),
+                text = formatTime(now, context, force24Hour = clockMode.force24Hour()),
                 color = textColor,
                 fontSize = 46.sp,
                 lineHeight = 48.sp,
@@ -412,7 +421,8 @@ private fun AppLibraryPage(
     apps: List<LauncherApp>,
     badges: Map<String, Int>,
     topInset: Dp,
-    onLaunch: (LauncherApp, Rect?) -> Unit
+    onLaunch: (LauncherApp, Rect?) -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val sections = remember(apps) { AppCategories.sections(apps) }
     val cardShape = RoundedCornerShape(28.dp)
@@ -442,6 +452,31 @@ private fun AppLibraryPage(
                 style = TextStyle(shadow = LabelShadow)
             )
             Spacer(Modifier.weight(1f))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.Black.copy(alpha = 0.27f))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(50))
+                    .clickable(role = Role.Button, onClick = onOpenSettings)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Glyph(
+                    kind = GlyphKind.SLIDERS,
+                    color = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.size(14.dp),
+                    strokeWidth = 2.2f
+                )
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    text = "Settings",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    style = TextStyle(shadow = LabelShadow)
+                )
+            }
+            Spacer(Modifier.width(10.dp))
             Text(
                 text = "${apps.size} apps",
                 color = Color.White.copy(alpha = 0.7f),

@@ -1,5 +1,6 @@
 package com.esli.aurahome.ui
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,15 +33,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.esli.aurahome.data.BackdropMode
+import com.esli.aurahome.data.ClockMode
 import com.esli.aurahome.data.TempUnit
 import com.esli.aurahome.data.ThemeMode
 
 /**
- * A glass sheet with every optional permission in one place, plus theme, backdrop and unit choices.
- * Each row shows its real status; buttons open the proper Android settings screen.
+ * A glass Settings sheet that controls every real Aura feature:
+ * setup permissions, appearance, clock, widget, badges, and tips.
+ * Each permission row shows its real status; buttons open the proper Android settings screen.
  */
 @Composable
-fun SetupSheet(
+fun SettingsSheet(
     darkTheme: Boolean,
     isDefaultHome: Boolean,
     notificationsEnabled: Boolean,
@@ -48,9 +53,15 @@ fun SetupSheet(
     blurAvailable: Boolean,
     themeMode: ThemeMode,
     tempUnit: TempUnit,
+    clockMode: ClockMode,
+    showWidget: Boolean,
+    showBadges: Boolean,
     onThemeModeChange: (ThemeMode) -> Unit,
     onBackdropModeChange: (BackdropMode) -> Unit,
     onTempUnitChange: (TempUnit) -> Unit,
+    onClockModeChange: (ClockMode) -> Unit,
+    onShowWidgetChange: (Boolean) -> Unit,
+    onShowBadgesChange: (Boolean) -> Unit,
     onOpenHomeSettings: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onAllowWeather: () -> Unit,
@@ -90,7 +101,7 @@ fun SetupSheet(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Aura Setup",
+                text = "Settings",
                 color = text,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
@@ -117,7 +128,7 @@ fun SetupSheet(
                 .padding(bottom = 24.dp)
         ) {
             Text(
-                text = "Make Aura feel like home. Only the Home app step is required; everything else makes Aura more useful.",
+                text = "Set up Aura and change how your home screen looks and works. Only the Home app step is required; everything else makes Aura more useful.",
                 color = muted,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
@@ -154,7 +165,7 @@ fun SetupSheet(
                 )
                 SetupDivider(darkTheme)
                 SetupRow(
-                    title = "Weather widget",
+                    title = "Weather",
                     subtitle = if (hasLocationPermission) {
                         "On. Location is allowed. Live conditions come from Open-Meteo."
                     } else {
@@ -232,6 +243,55 @@ fun SetupSheet(
                     darkTheme = darkTheme,
                     onSelect = onTempUnitChange
                 )
+                SetupDivider(darkTheme)
+                SegmentedSetting(
+                    title = "Clock",
+                    subtitle = when (clockMode) {
+                        ClockMode.SYSTEM -> "Uses your phone's 12-hour or 24-hour setting."
+                        ClockMode.H12 -> "Always show 12-hour time, like 1:30."
+                        ClockMode.H24 -> "Always show 24-hour time, like 13:30."
+                    },
+                    options = listOf(
+                        ClockMode.SYSTEM to "Auto",
+                        ClockMode.H12 to "12h",
+                        ClockMode.H24 to "24h"
+                    ),
+                    selected = clockMode,
+                    darkTheme = darkTheme,
+                    onSelect = onClockModeChange
+                )
+            }
+
+            Spacer(Modifier.height(18.dp))
+            SectionLabel("Home screen", text)
+            SetupCard(darkTheme) {
+                ToggleSetting(
+                    title = "Clock + Weather widget",
+                    subtitle = if (showWidget) {
+                        "Shown at the top of the first page."
+                    } else {
+                        "Hidden. The app grid uses the full first page."
+                    },
+                    checked = showWidget,
+                    darkTheme = darkTheme,
+                    onCheckedChange = onShowWidgetChange
+                )
+                SetupDivider(darkTheme)
+                ToggleSetting(
+                    title = "Show badges on icons",
+                    subtitle = if (showBadges) {
+                        if (notificationsEnabled) {
+                            "On. Unread counts show on app icons and the dock."
+                        } else {
+                            "On, but Notification access is off. Allow it in Setup above."
+                        }
+                    } else {
+                        "Off. Icons and the dock hide unread counts."
+                    },
+                    checked = showBadges,
+                    darkTheme = darkTheme,
+                    onCheckedChange = onShowBadgesChange
+                )
             }
 
             Spacer(Modifier.height(18.dp))
@@ -239,7 +299,7 @@ fun SetupSheet(
             SetupCard(darkTheme) {
                 TipLine("Swipe down from the top edge of the Home screen to open Control Center.", darkTheme)
                 SetupDivider(darkTheme)
-                TipLine("Swipe left or right for more apps. App Library is the last page.", darkTheme)
+                TipLine("Swipe left or right for more apps. App Library is the last page and has a Settings button.", darkTheme)
                 SetupDivider(darkTheme)
                 TipLine("Tap Search to find apps by part of a name, initials, or a few letters in order.", darkTheme)
                 SetupDivider(darkTheme)
@@ -252,7 +312,7 @@ fun SetupSheet(
 
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "Aura Home 1.0  •  Interface and icons drawn for Aura.\nWeather data by Open-Meteo.com (CC BY 4.0).",
+                text = "Aura Home 1.1  •  Interface and icons drawn for Aura.\nWeather data by Open-Meteo.com (CC BY 4.0).",
                 color = text.copy(alpha = 0.45f),
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
@@ -430,6 +490,65 @@ private fun <T> SegmentedSetting(
             fontSize = 13.sp,
             lineHeight = 18.sp
         )
+    }
+}
+
+@Composable
+private fun ToggleSetting(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    darkTheme: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val text = if (darkTheme) Color.White else Color(0xFF1B1B1F)
+    val thumbOffset by animateDpAsState(
+        targetValue = if (checked) 20.dp else 0.dp,
+        label = "toggleThumb"
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = text,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = subtitle,
+                color = text.copy(alpha = 0.60f),
+                fontSize = 13.sp,
+                lineHeight = 18.sp
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Box(
+            modifier = Modifier
+                .width(50.dp)
+                .height(30.dp)
+                .clip(RoundedCornerShape(50))
+                .background(
+                    if (checked) AuraGreen
+                    else if (darkTheme) Color.White.copy(alpha = 0.18f)
+                    else Color.Black.copy(alpha = 0.16f)
+                )
+                .clickable(role = Role.Switch) { onCheckedChange(!checked) }
+                .padding(3.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = thumbOffset)
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(Color.White)
+            )
+        }
     }
 }
 
