@@ -31,6 +31,20 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("show_badges", true)
         set(value) = sp.edit().putBoolean("show_badges", value).apply()
 
+    /** Custom dock app as "package/activity", or null to use the phone's default app. */
+    fun dockOverride(slot: DockSlot): String? =
+        sp.getString("dock_${slot.key}", null)?.takeIf { it.isNotBlank() }
+
+    fun setDockOverride(slot: DockSlot, component: String?) {
+        val editor = sp.edit()
+        if (component.isNullOrBlank()) {
+            editor.remove("dock_${slot.key}")
+        } else {
+            editor.putString("dock_${slot.key}", component)
+        }
+        editor.apply()
+    }
+
     var onboarded: Boolean
         get() = sp.getBoolean("onboarded", false)
         set(value) = sp.edit().putBoolean("onboarded", value).apply()

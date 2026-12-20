@@ -160,6 +160,7 @@ fun HomeScreen(
                 Spacer(Modifier.height(10.dp))
                 Dock(
                     dockApps = catalog.dockApps,
+                    allApps = catalog.allApps,
                     badges = badges,
                     darkTheme = darkTheme,
                     onDockClick = onDockClick
@@ -576,6 +577,7 @@ private fun AppLibraryPage(
 @Composable
 private fun Dock(
     dockApps: Map<DockSlot, DockApp>,
+    allApps: List<LauncherApp>,
     badges: Map<String, Int>,
     darkTheme: Boolean,
     onDockClick: (DockSlot) -> Unit
@@ -594,6 +596,11 @@ private fun Dock(
     ) {
         for (slot in DockSlot.entries) {
             val dockApp = dockApps[slot]
+            val customApp = if (dockApp?.custom == true) {
+                allApps.firstOrNull { it.packageName == dockApp.packageName }
+            } else {
+                null
+            }
             val count = dockApp?.packageName?.let { badges[it] } ?: 0
             val interaction = remember { MutableInteractionSource() }
             val pressed by interaction.collectIsPressedAsState()
@@ -625,16 +632,25 @@ private fun Dock(
                                 scaleX = scale
                                 scaleY = scale
                             }
-                            .shadow(
-                                elevation = 8.dp,
-                                shape = SquircleShape,
-                                clip = false,
-                                ambientColor = Color.Black.copy(alpha = 0.30f),
-                                spotColor = Color.Black.copy(alpha = 0.34f)
-                            )
-                            .clip(SquircleShape)
                     ) {
-                        DockIcon(slot = slot, modifier = Modifier.fillMaxSize())
+                        if (customApp != null) {
+                            AppIconView(app = customApp, size = 58.dp)
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .shadow(
+                                        elevation = 8.dp,
+                                        shape = SquircleShape,
+                                        clip = false,
+                                        ambientColor = Color.Black.copy(alpha = 0.30f),
+                                        spotColor = Color.Black.copy(alpha = 0.34f)
+                                    )
+                                    .clip(SquircleShape)
+                            ) {
+                                DockIcon(slot = slot, modifier = Modifier.fillMaxSize())
+                            }
+                        }
                         if (count > 0) {
                             CountBadge(
                                 count = count,

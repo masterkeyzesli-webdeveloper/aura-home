@@ -20,7 +20,8 @@ data class LauncherApp(
 data class DockApp(
     val slot: DockSlot,
     val packageName: String?,
-    val activityName: String?
+    val activityName: String?,
+    val custom: Boolean = false
 )
 
 data class AppCatalog(

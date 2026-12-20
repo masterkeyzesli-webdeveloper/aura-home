@@ -242,8 +242,9 @@ fun AuraRoot(activity: Activity) {
         }
     }
     val onDockClick: (DockSlot) -> Unit = { slot ->
-        catalog?.dockApps?.get(slot)?.packageName?.let { viewModel.recordLaunch(it) }
-        LauncherActions.launchDock(activity, slot)
+        val dockApp = catalog?.dockApps?.get(slot)
+        dockApp?.packageName?.let { viewModel.recordLaunch(it) }
+        LauncherActions.launchDock(activity, slot, dockApp?.takeIf { it.custom })
     }
 
     val torchState = rememberTorchState(activity)
@@ -436,6 +437,12 @@ fun AuraRoot(activity: Activity) {
                 onShowBadgesChange = {
                     showBadges = it
                     prefs.showBadges = it
+                },
+                dockApps = catalog?.dockApps.orEmpty(),
+                allApps = catalog?.allApps.orEmpty(),
+                onDockAppChange = { slot, app ->
+                    prefs.setDockOverride(slot, app?.let { "${it.packageName}/${it.activityName}" })
+                    viewModel.refresh()
                 },
                 onOpenHomeSettings = {
                     if (!LauncherActions.openHomeSettings(activity)) {

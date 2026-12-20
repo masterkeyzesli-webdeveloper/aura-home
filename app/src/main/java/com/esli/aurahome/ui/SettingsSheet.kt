@@ -4,9 +4,11 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,6 +19,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +28,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +41,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.esli.aurahome.data.BackdropMode
 import com.esli.aurahome.data.ClockMode
+import com.esli.aurahome.data.DockApp
+import com.esli.aurahome.data.DockSlot
+import com.esli.aurahome.data.LauncherApp
 import com.esli.aurahome.data.TempUnit
 import com.esli.aurahome.data.ThemeMode
 
@@ -56,12 +66,15 @@ fun SettingsSheet(
     clockMode: ClockMode,
     showWidget: Boolean,
     showBadges: Boolean,
+    dockApps: Map<DockSlot, DockApp>,
+    allApps: List<LauncherApp>,
     onThemeModeChange: (ThemeMode) -> Unit,
     onBackdropModeChange: (BackdropMode) -> Unit,
     onTempUnitChange: (TempUnit) -> Unit,
     onClockModeChange: (ClockMode) -> Unit,
     onShowWidgetChange: (Boolean) -> Unit,
     onShowBadgesChange: (Boolean) -> Unit,
+    onDockAppChange: (DockSlot, LauncherApp?) -> Unit,
     onOpenHomeSettings: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onAllowWeather: () -> Unit,
@@ -74,6 +87,7 @@ fun SettingsSheet(
     val sheetBorder = if (darkTheme) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)
     val text = if (darkTheme) Color.White else Color(0xFF1B1B1F)
     val muted = text.copy(alpha = 0.62f)
+    var pickerSlot by remember { mutableStateOf<DockSlot?>(null) }
 
     Column(
         modifier = modifier
@@ -101,26 +115,41 @@ fun SettingsSheet(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Settings",
+                text = if (pickerSlot == null) "Settings" else "Choose ${pickerSlot!!.title} app",
                 color = text,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = "Done",
+                text = if (pickerSlot == null) "Done" else "Back",
                 color = Color.White,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(AuraBlue)
-                    .clickable(role = Role.Button, onClick = onClose)
+                    .clickable(role = Role.Button) {
+                        if (pickerSlot == null) onClose() else pickerSlot = null
+                    }
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             )
         }
 
-        Column(
+        val activeSlot = pickerSlot
+        if (activeSlot != null) {
+            DockAppPicker(
+                slot = activeSlot,
+                apps = allApps,
+                current = dockApps[activeSlot],
+                darkTheme = darkTheme,
+                onPick = { app ->
+                    onDockAppChange(activeSlot, app)
+                    pickerSlot = null
+                },
+                modifier = Modifier.weight(1f)
+            )
+        } else Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
@@ -295,11 +324,32 @@ fun SettingsSheet(
             }
 
             Spacer(Modifier.height(18.dp))
+            SectionLabel("Dock", text)
+            SetupCard(darkTheme) {
+                val slots = DockSlot.entries
+                slots.forEachIndexed { index, slot ->
+                    val dockApp = dockApps[slot]
+                    val label = dockApp?.packageName
+                        ?.let { pkg -> allApps.firstOrNull { it.packageName == pkg }?.label }
+                        ?: slot.title
+                    DockSlotRow(
+                        title = slot.title,
+                        subtitle = if (dockApp?.custom == true) "Opens $label" else "Default • $label",
+                        darkTheme = darkTheme,
+                        onClick = { pickerSlot = slot }
+                    )
+                    if (index != slots.lastIndex) SetupDivider(darkTheme)
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
             SectionLabel("Tips", text)
             SetupCard(darkTheme) {
                 TipLine("Swipe down from the top edge of the Home screen to open Control Center.", darkTheme)
                 SetupDivider(darkTheme)
                 TipLine("Swipe left or right for more apps. App Library is the last page and has a Settings button.", darkTheme)
+                SetupDivider(darkTheme)
+                TipLine("In Settings → Dock, you can pick any app for Phone, Messages, Browser and Camera. Pick Default to go back.", darkTheme)
                 SetupDivider(darkTheme)
                 TipLine("Tap Search to find apps by part of a name, initials, or a few letters in order.", darkTheme)
                 SetupDivider(darkTheme)
@@ -312,7 +362,7 @@ fun SettingsSheet(
 
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "Aura Home 1.1  •  Interface and icons drawn for Aura.\nWeather data by Open-Meteo.com (CC BY 4.0).",
+                text = "Aura Home 1.2  •  Interface and icons drawn for Aura.\nWeather data by Open-Meteo.com (CC BY 4.0).",
                 color = text.copy(alpha = 0.45f),
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
@@ -547,6 +597,169 @@ private fun ToggleSetting(
                     .size(24.dp)
                     .clip(CircleShape)
                     .background(Color.White)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DockSlotRow(
+    title: String,
+    subtitle: String,
+    darkTheme: Boolean,
+    onClick: () -> Unit
+) {
+    val text = if (darkTheme) Color.White else Color(0xFF1B1B1F)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = text,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                color = text.copy(alpha = 0.60f),
+                fontSize = 13.sp
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Glyph(
+            kind = GlyphKind.CHEVRON,
+            color = text.copy(alpha = 0.45f),
+            modifier = Modifier.size(18.dp),
+            strokeWidth = 2.2f
+        )
+    }
+}
+
+@Composable
+private fun DockAppPicker(
+    slot: DockSlot,
+    apps: List<LauncherApp>,
+    current: DockApp?,
+    darkTheme: Boolean,
+    onPick: (LauncherApp?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val text = if (darkTheme) Color.White else Color(0xFF1B1B1F)
+    val muted = text.copy(alpha = 0.62f)
+    val isCustom = current?.custom == true
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = "Pick the app that opens from the ${slot.title} spot in the dock. Pick Default to use the phone's own ${slot.title.lowercase()} app.",
+            color = muted,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            modifier = Modifier.padding(horizontal = 22.dp, vertical = 6.dp)
+        )
+        Spacer(Modifier.height(8.dp))
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            item(key = "default") {
+                PickerRow(
+                    label = "Default",
+                    sub = "Phone's own ${slot.title.lowercase()} app",
+                    selected = !isCustom,
+                    darkTheme = darkTheme,
+                    onClick = { onPick(null) }
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(text.copy(alpha = 0.08f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Glyph(
+                            kind = GlyphKind.ARROW_UP_RIGHT,
+                            color = text.copy(alpha = 0.70f),
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.1f
+                        )
+                    }
+                }
+            }
+            items(apps, key = { it.packageName }) { app ->
+                val selected = isCustom && current?.packageName == app.packageName
+                PickerRow(
+                    label = app.label,
+                    sub = null,
+                    selected = selected,
+                    darkTheme = darkTheme,
+                    onClick = { onPick(app) }
+                ) {
+                    AppIconView(app = app, size = 34.dp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerRow(
+    label: String,
+    sub: String?,
+    selected: Boolean,
+    darkTheme: Boolean,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit
+) {
+    val text = if (darkTheme) Color.White else Color(0xFF1B1B1F)
+    val shape = RoundedCornerShape(18.dp)
+    val bg = if (darkTheme) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.74f)
+    val border = if (darkTheme) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(bg, shape)
+            .border(0.8.dp, border, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        icon()
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                color = text,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+            if (sub != null) {
+                Text(
+                    text = sub,
+                    color = text.copy(alpha = 0.58f),
+                    fontSize = 12.sp,
+                    maxLines = 1
+                )
+            }
+        }
+        if (selected) {
+            Spacer(Modifier.width(8.dp))
+            Glyph(
+                kind = GlyphKind.CHECK,
+                color = AuraBlue,
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.8f
             )
         }
     }

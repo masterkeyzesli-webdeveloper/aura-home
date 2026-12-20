@@ -1,5 +1,6 @@
 package com.esli.aurahome.data
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -16,6 +17,7 @@ import kotlinx.coroutines.withContext
 class LauncherRepository(context: Context) {
     private val appContext = context.applicationContext
     private val packageManager = appContext.packageManager
+    private val prefs = Prefs(appContext)
 
     suspend fun loadCatalog(): AppCatalog = withContext(Dispatchers.IO) {
         val apps = loadApps()
@@ -83,24 +85,42 @@ class LauncherRepository(context: Context) {
      */
     private fun resolveDock(): Map<DockSlot, DockApp> {
         val dock = LinkedHashMap<DockSlot, DockApp>()
-        dock[DockSlot.PHONE] = resolveSlot(
+        dock[DockSlot.PHONE] = resolveOverride(DockSlot.PHONE) ?: resolveSlot(
             DockSlot.PHONE,
             Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:"))
         )
-        dock[DockSlot.MESSAGES] = resolveSlot(
+        dock[DockSlot.MESSAGES] = resolveOverride(DockSlot.MESSAGES) ?: resolveSlot(
             DockSlot.MESSAGES,
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING),
             Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:"))
         )
-        dock[DockSlot.BROWSER] = resolveSlot(
+        dock[DockSlot.BROWSER] = resolveOverride(DockSlot.BROWSER) ?: resolveSlot(
             DockSlot.BROWSER,
             Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com"))
         )
-        dock[DockSlot.CAMERA] = resolveSlot(
+        dock[DockSlot.CAMERA] = resolveOverride(DockSlot.CAMERA) ?: resolveSlot(
             DockSlot.CAMERA,
             Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
         )
         return dock
+    }
+
+    /** Uses the user's chosen dock app if it is still installed; otherwise returns null for the default. */
+    private fun resolveOverride(slot: DockSlot): DockApp? {
+        val raw = prefs.dockOverride(slot) ?: return null
+        val parts = raw.split("/", limit = 2)
+        if (parts.size != 2) return null
+        val packageName = parts[0]
+        val activityName = parts[1]
+        if (packageName == appContext.packageName) return null
+        val exists = try {
+            packageManager.getActivityInfo(ComponentName(packageName, activityName), 0)
+            true
+        } catch (_: Exception) {
+            false
+        }
+        if (!exists) return null
+        return DockApp(slot, packageName, activityName, custom = true)
     }
 
     private fun resolveSlot(slot: DockSlot, vararg intents: Intent): DockApp {

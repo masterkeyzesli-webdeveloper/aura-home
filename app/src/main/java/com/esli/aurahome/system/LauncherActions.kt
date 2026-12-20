@@ -11,6 +11,7 @@ import android.provider.MediaStore
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.ui.geometry.Rect
+import com.esli.aurahome.data.DockApp
 import com.esli.aurahome.data.LauncherApp
 import com.esli.aurahome.data.DockSlot
 
@@ -50,7 +51,19 @@ object LauncherActions {
      * Dock taps use the phone's current default apps:
      * dialer for Phone, default SMS app for Messages, default browser for Browser, camera for Camera.
      */
-    fun launchDock(activity: Activity, slot: DockSlot) {
+    fun launchDock(activity: Activity, slot: DockSlot, customApp: DockApp? = null) {
+        if (customApp != null && customApp.packageName != null && customApp.activityName != null) {
+            val intent = Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setComponent(ComponentName(customApp.packageName, customApp.activityName))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            try {
+                activity.startActivity(intent)
+            } catch (_: Exception) {
+                toast(activity, "Could not open ${slot.title} app")
+            }
+            return
+        }
         val primary = when (slot) {
             DockSlot.PHONE -> Intent(Intent.ACTION_DIAL, Uri.parse("tel:"))
             DockSlot.MESSAGES -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING)
